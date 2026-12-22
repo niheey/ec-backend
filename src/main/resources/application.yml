@@ -1,3 +1,7 @@
 spring:
   application:
     name: ec-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/appdb # ホスト名:ポート/DB名
+    username: appuser
+    password: apppassword

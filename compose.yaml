@@ -1,14 +1,14 @@
 services:
   db:
-    image: postgres:18 # ① 使うイメージとバージョン
-    environment: # ② 初回起動時に作られるユーザーとDB
+    image: postgres:18
+    environment:
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: apppassword
       POSTGRES_DB: appdb
     ports:
-      - "5432:5432" # ③ Mac側のポート:コンテナ側のポート
+      - "5432:5432"
     volumes:
-      - db-data:/var/lib/postgresql # ④ データの保存場所
+      - db-data:/var/lib/postgresql
 
 volumes:
   db-data:

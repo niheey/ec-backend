@@ -5,3 +5,7 @@ spring:
     url: jdbc:postgresql://localhost:5432/appdb # ホスト名:ポート/DB名
     username: appuser
     password: apppassword
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

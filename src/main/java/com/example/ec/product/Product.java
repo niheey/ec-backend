@@ -8,7 +8,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity // このクラスはテーブルに対応する、という印
-
 @Table(name = "products") // 対応するテーブルの名前
 public class Product {
 

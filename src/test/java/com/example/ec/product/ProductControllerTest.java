@@ -48,6 +48,21 @@ class ProductControllerTest {
     }
 
     @Test
+    void 登録日時が同じなら後から登録した商品が先に並ぶ() throws Exception {
+        jdbcClient.sql("""
+                INSERT INTO products (name, price, created_at) VALUES
+                ('りんご', 100, '2026-01-01T00:00:00Z'),
+                ('みかん', 200, '2026-01-01T00:00:00Z')
+                """).update();
+
+        mockMvc.perform(get("/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(2))
+                .andExpect(jsonPath("$.products[0].name").value("みかん"))
+                .andExpect(jsonPath("$.products[1].name").value("りんご"));
+    }
+
+    @Test
     void 必要な項目だけを返す() throws Exception {
         jdbcClient.sql("""
                 INSERT INTO products (name, price) VALUES

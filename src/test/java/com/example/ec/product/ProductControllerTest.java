@@ -1,6 +1,7 @@
 package com.example.ec.product;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,5 +78,42 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.products[0].price").value(100))
                 .andExpect(jsonPath("$.products[0].description").isEmpty())
                 .andExpect(jsonPath("$.products[0].createdAt").doesNotExist()); // 項目がないはず
+    }
+
+    @Test
+    void 番号で指定した商品を返す() throws Exception {
+        Long appleId = jdbcClient.sql("""
+                INSERT INTO products (name, price) VALUES
+                ('りんご', 100)
+                RETURNING id
+                """).query(Long.class).single(); // 振られた番号を受け取る
+
+        jdbcClient.sql("""
+                INSERT INTO products (name, price) VALUES
+                ('みかん', 200)
+                """).update();
+
+        mockMvc.perform(get("/products/{id}", appleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(appleId))
+                .andExpect(jsonPath("$.name").value("りんご"))
+                .andExpect(jsonPath("$.price").value(100));
+    }
+
+    @Test
+    void 存在しない商品なら404を返す() throws Exception {
+        mockMvc.perform(get("/products/{id}", 0))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("商品が見つかりません: id=0"));
+    }
+
+    @Test
+    void 番号が数字でなければ400を返す() throws Exception {
+        mockMvc.perform(get("/products/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400));
     }
 }

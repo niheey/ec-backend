@@ -106,19 +106,23 @@ issueの範囲外の問題は、PRを広げずに別issueにする。
 ./gradlew bootRun   # 起動 http://localhost:8080
 ```
 
-## 現在の状態(2026-12-24)
+## 現在の状態(2026-12-27)
 
 進み具合の詳細はGitHubのissueとPRを見る。難易度とヒントの量は #1、#4 と同じくらいを保つ。
 
 - [x] プロジェクトの準備(空のSpring Boot、テンプレート、CI、技術選定)
 - [x] #1 DBとマイグレーションの土台(PostgreSQL、Flyway、`products` テーブル、Testcontainers)
 - [x] #4 商品一覧API(`GET /products`)
-- [ ] #6 商品詳細API(`GET /products/{id}`)。エラー形式(ProblemDetail)をここで決める
+- [x] #6 商品詳細API(`GET /products/{id}`)。エラー形式はProblemDetail、例外は `common/GlobalExceptionHandler` で変換する
+- [ ] #9 商品登録API(`POST /products`)。入力チェックと、空文字の商品名の対策(`V2`)
 
 ### この後の予定(進み具合を見て変えてよい)
 
-1. 商品登録API: 入力チェック、空文字の商品名を防ぐ(`V2` のマイグレーション)
-2. 商品更新API: JPAでの更新、`updated_at` が変わらない問題を直す
-3. 商品一覧を速くする: 10万件入れて遅さを測り、ページングで直す
-4. 在庫と注文: 2〜3個のissueに分ける
-5. 同時注文で在庫が壊れる問題を、再現してから直す
+1. 商品更新API: JPAでの更新、`updated_at` が変わらない問題を直す
+2. 商品一覧を速くする: 10万件入れて遅さを測り、ページングで直す
+3. 在庫と注文: 2〜3個のissueに分ける
+4. 同時注文で在庫が壊れる問題を、再現してから直す
+
+### 後で扱うこと
+
+- 想定外のエラー(500)だけ `application/json` で、ProblemDetail形式になっていない

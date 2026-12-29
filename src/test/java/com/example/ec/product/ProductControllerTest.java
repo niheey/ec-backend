@@ -152,7 +152,7 @@ class ProductControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("あ".repeat(100)));
 
-        // 登録されていないことを確かめる
+        // 登録が1件あることを確かめる
         mockMvc.perform(get("/products"))
                 .andExpect(jsonPath("$.products.length()").value(1));
     }

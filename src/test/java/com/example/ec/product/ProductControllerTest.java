@@ -143,6 +143,21 @@ class ProductControllerTest {
     }
 
     @Test
+    void 商品名が100文字で価格が0円なら登録できる() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "%s", "price": 0}
+                        """.formatted("あ".repeat(100))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("あ".repeat(100)));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(1));
+    }
+
+    @Test
     void 入力の間違いをまとめて返す() throws Exception {
         mockMvc.perform(post("/products")
                 .contentType(MediaType.APPLICATION_JSON)

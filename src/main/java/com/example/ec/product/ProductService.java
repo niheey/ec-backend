@@ -35,4 +35,17 @@ public class ProductService {
         Product saved = productRepository.save(product);
         return ProductResponse.from(saved);
     }
+
+    @Transactional
+    public ProductResponse update(Long id, ProductUpdateRequest request) {
+        // ① 番号で探す。なければ例外
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+
+        // ② 値を変える
+        product.update(request.name(), request.description(), request.price());
+
+        // ③ 外に見せる形にして返す
+        return ProductResponse.from(product);
+    }
 }

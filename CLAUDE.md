@@ -106,7 +106,7 @@ issueの範囲外の問題は、PRを広げずに別issueにする。
 ./gradlew bootRun   # 起動 http://localhost:8080
 ```
 
-## 現在の状態(2026-12-27)
+## 現在の状態(2026-12-29)
 
 進み具合の詳細はGitHubのissueとPRを見る。難易度とヒントの量は #1、#4 と同じくらいを保つ。
 
@@ -114,15 +114,16 @@ issueの範囲外の問題は、PRを広げずに別issueにする。
 - [x] #1 DBとマイグレーションの土台(PostgreSQL、Flyway、`products` テーブル、Testcontainers)
 - [x] #4 商品一覧API(`GET /products`)
 - [x] #6 商品詳細API(`GET /products/{id}`)。エラー形式はProblemDetail、例外は `common/GlobalExceptionHandler` で変換する
-- [ ] #9 商品登録API(`POST /products`)。入力チェックと、空文字の商品名の対策(`V2`)
+- [x] #9 商品登録API(`POST /products`)。入力エラーは400で、`errors` に項目ごとの理由を入れて返す
+- [ ] #11 商品更新API(`PUT /products/{id}`)
 
 ### この後の予定(進み具合を見て変えてよい)
 
-1. 商品更新API: JPAでの更新、`updated_at` が変わらない問題を直す
-2. 商品一覧を速くする: 10万件入れて遅さを測り、ページングで直す
-3. 在庫と注文: 2〜3個のissueに分ける
-4. 同時注文で在庫が壊れる問題を、再現してから直す
+1. 商品一覧を速くする: 10万件入れて遅さを測り、ページングで直す
+2. 在庫と注文: 2〜3個のissueに分ける
+3. 同時注文で在庫が壊れる問題を、再現してから直す
 
 ### 後で扱うこと
 
 - 想定外のエラー(500)だけ `application/json` で、ProblemDetail形式になっていない
+- 全角スペースだけの商品名が、APIの入力チェックもDBの制約も通り抜ける可能性がある(未確認)

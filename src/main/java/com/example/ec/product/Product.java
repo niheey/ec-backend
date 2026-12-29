@@ -36,6 +36,12 @@ public class Product {
     protected Product() { // JPAがオブジェクトを作るときに使う。消さない
     }
 
+    public void update(String name, String description, Long price) {
+        this.name = name;
+        this.description = description;
+        this.price = price;
+    }
+
     public Long getId() {
         return id;
     }

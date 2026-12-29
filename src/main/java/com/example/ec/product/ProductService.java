@@ -28,4 +28,11 @@ public class ProductService {
                 .map(ProductResponse::from) // あれば、外に見せる形に詰め替える
                 .orElseThrow(() -> new ProductNotFoundException(id)); // なければ、例外を投げる
     }
+
+    @Transactional
+    public ProductResponse create(ProductCreateRequest request) {
+        Product product = new Product(request.name(), request.description(), request.price());
+        Product saved = productRepository.save(product);
+        return ProductResponse.from(saved);
+    }
 }

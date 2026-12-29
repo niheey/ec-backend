@@ -38,6 +38,24 @@ class ProductsTableTest {
     }
 
     @Test
+    void 商品名が空文字なら登録できない() {
+        assertThatThrownBy(() -> jdbcClient
+                .sql("INSERT INTO products (name, price) VALUES ('', 100)")
+                .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("products_name_not_blank_check");
+    }
+
+    @Test
+    void 商品名がスペースだけなら登録できない() {
+        assertThatThrownBy(() -> jdbcClient
+                .sql("INSERT INTO products (name, price) VALUES ('   ', 100)")
+                .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("products_name_not_blank_check");
+    }
+
+    @Test
     void 価格がマイナスの商品は登録できない() {
         assertThatThrownBy(() -> jdbcClient
                 .sql("INSERT INTO products (name, price) VALUES ('りんご', -100)")

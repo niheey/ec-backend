@@ -1,6 +1,7 @@
 package com.example.ec.product;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,5 +116,113 @@ class ProductControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void 商品を登録できる() throws Exception {
+        // ① 登録する
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん", "price": 200}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").exists())
+                .andExpect(jsonPath("$.name").value("みかん"))
+                .andExpect(jsonPath("$.description").isEmpty())
+                .andExpect(jsonPath("$.price").value(200));
+
+        // ② 振られた番号をDBに聞く
+        Long id = jdbcClient.sql("SELECT id FROM products WHERE name = 'みかん'")
+                .query(Long.class).single();
+
+        // ③ その番号で、商品詳細APIから取得できる
+        mockMvc.perform(get("/products/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("みかん"));
+    }
+
+    @Test
+    void 商品名が100文字で価格が0円なら登録できる() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "%s", "price": 0}
+                        """.formatted("あ".repeat(100))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("あ".repeat(100)));
+
+        // 登録が1件あることを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(1));
+    }
+
+    @Test
+    void 入力の間違いをまとめて返す() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "", "price": -1}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("商品名は必須です"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'price')].message").value("価格は0以上で入力してください"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void 商品名がスペースだけなら登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "   ", "price": 100}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("商品名は必須です"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void 商品名が101文字なら登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "%s", "price": 100}
+                        """.formatted("あ".repeat(101))))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("商品名は100文字以内で入力してください"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void 価格がなければ登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'price')].message").value("価格は必須です"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
     }
 }

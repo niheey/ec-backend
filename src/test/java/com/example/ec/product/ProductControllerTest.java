@@ -252,6 +252,42 @@ class ProductControllerTest {
     }
 
     @Test
+    void 価格が数字でなければ登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん", "price": "abc"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'price')].message").value("正しい形式で入力してください"))
+                .andExpect(content().string(not(containsString("java."))));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void JSONが壊れていれば断る() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん",
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors").doesNotExist())
+                .andExpect(jsonPath("$.detail").value("入力内容に誤りがあります"))
+                .andExpect(content().string(not(containsString("java."))));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
     void 商品を更新できる() throws Exception {
         Long id = jdbcClient.sql("""
                 INSERT INTO products (name, price) VALUES

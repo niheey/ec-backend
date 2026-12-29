@@ -1,12 +1,16 @@
 package com.example.ec.product;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.ec.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -27,6 +31,8 @@ class ProductControllerTest {
     MockMvc mockMvc;
     @Autowired
     JdbcClient jdbcClient;
+    @Autowired
+    EntityManager entityManager;
 
     @Test
     void 商品が0件なら空の一覧を返す() throws Exception {
@@ -225,4 +231,143 @@ class ProductControllerTest {
         mockMvc.perform(get("/products"))
                 .andExpect(jsonPath("$.products.length()").value(0));
     }
+
+    @Test
+    void 商品を更新できる() throws Exception {
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, price) VALUES
+                ('りんご', 100)
+                RETURNING id
+                """).query(Long.class).single();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "青森りんご", "description": "甘い", "price": 150}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("青森りんご"))
+                .andExpect(jsonPath("$.description").value("甘い"))
+                .andExpect(jsonPath("$.price").value(150));
+
+        entityManager.flush(); // 覚えている変更を、今すぐSQLにして実行する
+
+        // DBに保存されたか、SQLで直接確かめる
+        String savedName = jdbcClient.sql("SELECT name FROM products WHERE id = :id")
+                .param("id", id)
+                .query(String.class).single();
+        assertThat(savedName).isEqualTo("青森りんご");
+    }
+
+    @Test
+    void 更新すると更新日時だけが新しくなる() throws Exception {
+        OffsetDateTime oldTime = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, price, created_at, updated_at) VALUES
+                ('りんご', 100, :oldTime, :oldTime)
+                RETURNING id
+                """).param("oldTime", oldTime).query(Long.class).single();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "青森りんご", "price": 150}
+                        """))
+                .andExpect(status().isOk());
+
+        entityManager.flush();
+
+        OffsetDateTime createdAt = jdbcClient.sql("SELECT created_at FROM products WHERE id = :id")
+                .param("id", id).query(OffsetDateTime.class).single();
+        OffsetDateTime updatedAt = jdbcClient.sql("SELECT updated_at FROM products WHERE id = :id")
+                .param("id", id).query(OffsetDateTime.class).single();
+
+        assertThat(createdAt).isEqualTo(oldTime);
+        assertThat(updatedAt).isAfter(oldTime);
+    }
+
+    @Test
+    void 更新しても他の商品は変わらない() throws Exception {
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, price) VALUES
+                ('りんご', 100)
+                RETURNING id
+                """).query(Long.class).single();
+
+        jdbcClient.sql("""
+                INSERT INTO products (name, price) VALUES
+                ('みかん', 200)
+                """).update();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "青森りんご", "price": 150}
+                        """))
+                .andExpect(status().isOk());
+
+        entityManager.flush();
+
+        Long count = jdbcClient.sql("SELECT count(*) FROM products WHERE name = 'みかん' AND price = 200")
+                .query(Long.class).single();
+        assertThat(count).isEqualTo(1);
+    }
+
+    @Test
+    void 説明を送らなければ説明は空になる() throws Exception {
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, description, price) VALUES
+                ('りんご', '赤い', 100)
+                RETURNING id
+                """).query(Long.class).single();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "青森りんご", "price": 150}
+                        """))
+                .andExpect(status().isOk());
+
+        entityManager.flush();
+
+        Long count = jdbcClient.sql("SELECT count(*) FROM products WHERE id = :id AND description IS NULL")
+                .param("id", id).query(Long.class).single();
+        assertThat(count).isEqualTo(1);
+    }
+
+    @Test
+    void 存在しない商品を更新すると404を返す() throws Exception {
+        mockMvc.perform(put("/products/0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "青森りんご", "price": 150}
+                        """))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("商品が見つかりません: id=0"));
+    }
+
+    @Test
+    void 間違った値では更新できない() throws Exception {
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, description, price) VALUES
+                ('りんご', '赤い', 100)
+                RETURNING id
+                """).query(Long.class).single();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "", "price": -1}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(2));
+
+        entityManager.flush();
+
+        Long count = jdbcClient.sql("SELECT count(*) FROM products WHERE id = :id AND name = 'りんご' AND price = 100")
+                .param("id", id).query(Long.class).single();
+        assertThat(count).isEqualTo(1);
+    }
+
 }

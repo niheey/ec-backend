@@ -370,4 +370,82 @@ class ProductControllerTest {
         assertThat(count).isEqualTo(1);
     }
 
+    @Test
+    void ページに分けても商品が重ならず抜けない() throws Exception {
+        // 商品1〜商品5を、同じ日時で登録する
+        jdbcClient.sql("""
+                INSERT INTO products (name, price)
+                SELECT '商品' || n, 100 FROM generate_series(1, 5) AS n
+                """).update();
+
+        mockMvc.perform(get("/products").param("page", "0").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(2))
+                .andExpect(jsonPath("$.products[0].name").value("商品5"))
+                .andExpect(jsonPath("$.products[1].name").value("商品4"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalCount").value(5));
+
+        mockMvc.perform(get("/products").param("page", "1").param("size", "2"))
+                .andExpect(jsonPath("$.products.length()").value(2))
+                .andExpect(jsonPath("$.products[0].name").value("商品3"))
+                .andExpect(jsonPath("$.products[1].name").value("商品2"));
+
+        mockMvc.perform(get("/products").param("page", "2").param("size", "2"))
+                .andExpect(jsonPath("$.products.length()").value(1))
+                .andExpect(jsonPath("$.products[0].name").value("商品1"));
+    }
+
+    @Test
+    void ページの指定を省略すると最初の20件を返す() throws Exception {
+        // 商品1〜商品21を、同じ日時で登録する
+        jdbcClient.sql("""
+                INSERT INTO products (name, price)
+                SELECT '商品' || n, 100 FROM generate_series(1, 21) AS n
+                """).update();
+
+        mockMvc.perform(get("/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(20))
+                .andExpect(jsonPath("$.products[0].name").value("商品21"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalCount").value(21));
+    }
+
+    @Test
+    void 最後より後ろのページなら空の一覧を返す() throws Exception {
+        // 商品1〜商品5を、同じ日時で登録する
+        jdbcClient.sql("""
+                INSERT INTO products (name, price)
+                SELECT '商品' || n, 100 FROM generate_series(1, 5) AS n
+                """).update();
+
+        mockMvc.perform(get("/products").param("page", "10").param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(0))
+                .andExpect(jsonPath("$.totalCount").value(5));
+    }
+
+    @Test
+    void 間違ったページ指定をまとめて断る() throws Exception {
+        mockMvc.perform(get("/products").param("page", "-1").param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors[?(@.field == 'page')].message").value("ページは0以上で指定してください"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'size')].message").value("件数は1以上で指定してください"));
+    }
+
+    @Test
+    void ページの件数は100件までにする() throws Exception {
+        mockMvc.perform(get("/products").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+
+        mockMvc.perform(get("/products").param("size", "101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[?(@.field == 'size')].message").value("件数は100以下で指定してください"));
+    }
 }

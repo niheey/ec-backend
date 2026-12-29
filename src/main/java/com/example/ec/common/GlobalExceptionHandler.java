@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,7 +28,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         List<FieldErrorResponse> errors = e.getBindingResult().getFieldErrors() // 間違いの一覧
                 .stream()
-                .map(error -> new FieldErrorResponse(error.getField(), error.getDefaultMessage()))
+                .map(error -> new FieldErrorResponse(error.getField(), toMessage(error)))
                 .toList();
 
         ProblemDetail body = e.getBody(); // Springが作った返事をもらう
@@ -35,5 +36,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         body.setProperty("errors", errors); // 項目を1つ足す
 
         return handleExceptionInternal(e, body, headers, status, request); // 返す（定型文）
+    }
+
+    @ExceptionHandler(Exception.class) // ほかの担当がいない例外を、全部受け取る
+    public ProblemDetail handleUnexpected(Exception e) {
+        logger.error("想定外のエラーが発生しました", e); // 原因をログに残す
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "時間をおいて、もう一度お試しください");
+    }
+
+    private String toMessage(FieldError error) {
+        if (error.isBindingFailure()) {
+            return "正しい形式で入力してください";
+        }
+        return error.getDefaultMessage();
     }
 }

@@ -92,4 +92,14 @@ class ProductsTableTest {
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("products_name_check");
     }
+
+    @Test
+    void 商品名が全角スペースだけなら登録できない() {
+        assertThatThrownBy(() -> jdbcClient
+                .sql("INSERT INTO products (name, price) VALUES (:name, 0)")
+                .param("name", "\u3000\u3000")
+                .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("products_name_not_blank_check");
+    }
 }

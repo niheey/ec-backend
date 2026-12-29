@@ -1,6 +1,8 @@
 package com.example.ec.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -199,6 +201,23 @@ class ProductControllerTest {
     }
 
     @Test
+    void 商品名が全角スペースだけなら登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "\u3000\u3000", "price": 100}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("商品名は必須です"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
     void 商品名が101文字なら登録できない() throws Exception {
         mockMvc.perform(post("/products")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -226,6 +245,42 @@ class ProductControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.errors.length()").value(1))
                 .andExpect(jsonPath("$.errors[?(@.field == 'price')].message").value("価格は必須です"));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void 価格が数字でなければ登録できない() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん", "price": "abc"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'price')].message").value("正しい形式で入力してください"))
+                .andExpect(content().string(not(containsString("java."))));
+
+        // 登録されていないことを確かめる
+        mockMvc.perform(get("/products"))
+                .andExpect(jsonPath("$.products.length()").value(0));
+    }
+
+    @Test
+    void JSONが壊れていれば断る() throws Exception {
+        mockMvc.perform(post("/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "みかん",
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors").doesNotExist())
+                .andExpect(jsonPath("$.detail").value("入力内容に誤りがあります"))
+                .andExpect(content().string(not(containsString("java."))));
 
         // 登録されていないことを確かめる
         mockMvc.perform(get("/products"))
@@ -371,6 +426,30 @@ class ProductControllerTest {
     }
 
     @Test
+    void 商品名がスペースだけなら更新できない() throws Exception {
+        Long id = jdbcClient.sql("""
+                INSERT INTO products (name, description, price) VALUES
+                ('りんご', '赤い', 100)
+                RETURNING id
+                """).query(Long.class).single();
+
+        mockMvc.perform(put("/products/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": " \u3000 ", "price": 100}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("商品名は必須です"));
+
+        entityManager.flush();
+
+        Long count = jdbcClient.sql("SELECT count(*) FROM products WHERE id = :id AND name = 'りんご' AND price = 100")
+                .param("id", id).query(Long.class).single();
+        assertThat(count).isEqualTo(1);
+    }
+
+    @Test
     void ページに分けても商品が重ならず抜けない() throws Exception {
         // 商品1〜商品5を、同じ日時で登録する
         jdbcClient.sql("""
@@ -447,5 +526,28 @@ class ProductControllerTest {
         mockMvc.perform(get("/products").param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[?(@.field == 'size')].message").value("件数は100以下で指定してください"));
+    }
+
+    @Test
+    void ページが数字でなければJavaの情報を見せずに断る() throws Exception {
+        mockMvc.perform(get("/products").param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'page')].message").value("正しい形式で入力してください"))
+                .andExpect(content().string(not(containsString("java."))));
+    }
+
+    @Test
+    void 大きすぎるページは断る() throws Exception {
+        mockMvc.perform(get("/products").param("page", "1000000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(0));
+
+        mockMvc.perform(get("/products").param("page", "1000001"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'page')].message").value("ページは1000000以下で指定してください"));
     }
 }

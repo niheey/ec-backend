@@ -1,5 +1,6 @@
 package com.example.ec.common;
 
+import com.example.ec.customer.EmailAlreadyExistsException;
 import com.example.ec.product.ProductNotFoundException;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +23,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class) // この例外が来たら、下のメソッドを呼ぶ
     public ProblemDetail handleProductNotFound(ProductNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(EmailAlreadyExistsException.class) // この例外が来たら、下のメソッドを呼ぶ
+    public ProblemDetail handleEmailAlreadyExists(EmailAlreadyExistsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @Override // 親のメソッドを差し替える、という印

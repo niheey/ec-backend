@@ -1,9 +1,10 @@
 package com.example.ec.product;
 
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,9 +22,9 @@ public class ProductController {
     }
 
     @GetMapping("/products") // GETでこのURLに来たら、下のメソッドを呼ぶ
-    public ProductListResponse findAll() {
-        List<ProductResponse> products = productService.findAll();
-        return new ProductListResponse(products);
+    public ProductListResponse findAll(@Valid @ModelAttribute ProductListRequest request) {
+        Page<ProductResponse> result = productService.findAll(request.page(), request.size());
+        return new ProductListResponse(result.getContent(), request.page(), request.size(), result.getTotalElements());
     }
 
     @GetMapping("/products/{id}")

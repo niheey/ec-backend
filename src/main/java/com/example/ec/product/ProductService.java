@@ -1,6 +1,7 @@
 package com.example.ec.product;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +16,9 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true) // DBを読むだけの処理、という宣言
-    public List<ProductResponse> findAll() {
-        return productRepository.findAllByOrderByCreatedAtDescIdDesc() // 新しい順に全部取り出す
-                .stream() // 1件ずつ流す
-                .map(ProductResponse::from) // 1件ずつ詰め替える
-                .toList(); // Listに戻す
+    public Page<ProductResponse> findAll(int page, int size) {
+        return productRepository.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(page, size)) // 指定した部分だけ取り出す
+                .map(ProductResponse::from); // 1件ずつ詰め替える
     }
 
     @Transactional(readOnly = true)

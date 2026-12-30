@@ -2,6 +2,7 @@ package com.example.ec.common;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,7 +20,9 @@ public class SecurityConfig {
                 // authenticated = 本人確認が済んだ人だけ通す / permitAll = 誰でも通す
                 // anyRequest は「残り全部」なので、必ず最後に書く。
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/customers/me").authenticated()
+                        .requestMatchers("/customers/me").hasRole("CUSTOMER") // ログインユーザーの確認（証明書も確認）
+                        .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN") // 商品の登録
+                        .requestMatchers(HttpMethod.PUT, "/products/{id}").hasRole("ADMIN") // 商品の編集
                         .anyRequest().permitAll())
                 // ② Cookie用の守り（CSRF対策）を外す
                 // ブラウザはCookieを自動で送るので、別の悪いサイトから勝手に操作される危険がある。

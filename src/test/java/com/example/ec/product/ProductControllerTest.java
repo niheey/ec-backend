@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.ec.TestcontainersConfiguration;
+import com.example.ec.common.AccessTokenIssuer;
 import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 @Import(TestcontainersConfiguration.class)
@@ -35,6 +37,18 @@ class ProductControllerTest {
     JdbcClient jdbcClient;
     @Autowired
     EntityManager entityManager;
+    @Autowired
+    AccessTokenIssuer accessTokenIssuer;
+
+    private MockHttpServletRequestBuilder postAsAdmin(String url, Object... values) {
+        String token = accessTokenIssuer.issue(1L, "ADMIN");
+        return post(url, values).header("Authorization", "Bearer " + token);
+    }
+
+    private MockHttpServletRequestBuilder putAsAdmin(String url, Object... values) {
+        String token = accessTokenIssuer.issue(1L, "ADMIN");
+        return put(url, values).header("Authorization", "Bearer " + token);
+    }
 
     @Test
     void 商品が0件なら空の一覧を返す() throws Exception {
@@ -129,7 +143,7 @@ class ProductControllerTest {
     @Test
     void 商品を登録できる() throws Exception {
         // ① 登録する
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "みかん", "price": 200}
@@ -152,7 +166,7 @@ class ProductControllerTest {
 
     @Test
     void 商品名が100文字で価格が0円なら登録できる() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "%s", "price": 0}
@@ -167,7 +181,7 @@ class ProductControllerTest {
 
     @Test
     void 入力の間違いをまとめて返す() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "", "price": -1}
@@ -185,7 +199,7 @@ class ProductControllerTest {
 
     @Test
     void 商品名がスペースだけなら登録できない() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "   ", "price": 100}
@@ -202,7 +216,7 @@ class ProductControllerTest {
 
     @Test
     void 商品名が全角スペースだけなら登録できない() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "\u3000\u3000", "price": 100}
@@ -219,7 +233,7 @@ class ProductControllerTest {
 
     @Test
     void 商品名が101文字なら登録できない() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "%s", "price": 100}
@@ -236,7 +250,7 @@ class ProductControllerTest {
 
     @Test
     void 価格がなければ登録できない() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "みかん"}
@@ -253,7 +267,7 @@ class ProductControllerTest {
 
     @Test
     void 価格が数字でなければ登録できない() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "みかん", "price": "abc"}
@@ -271,7 +285,7 @@ class ProductControllerTest {
 
     @Test
     void JSONが壊れていれば断る() throws Exception {
-        mockMvc.perform(post("/products")
+        mockMvc.perform(postAsAdmin("/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "みかん",
@@ -295,7 +309,7 @@ class ProductControllerTest {
                 RETURNING id
                 """).query(Long.class).single();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "青森りんご", "description": "甘い", "price": 150}
@@ -323,7 +337,7 @@ class ProductControllerTest {
                 RETURNING id
                 """).param("oldTime", oldTime).query(Long.class).single();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "青森りんご", "price": 150}
@@ -354,7 +368,7 @@ class ProductControllerTest {
                 ('みかん', 200)
                 """).update();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "青森りんご", "price": 150}
@@ -376,7 +390,7 @@ class ProductControllerTest {
                 RETURNING id
                 """).query(Long.class).single();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "青森りんご", "price": 150}
@@ -392,7 +406,7 @@ class ProductControllerTest {
 
     @Test
     void 存在しない商品を更新すると404を返す() throws Exception {
-        mockMvc.perform(put("/products/0")
+        mockMvc.perform(putAsAdmin("/products/0")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "青森りんご", "price": 150}
@@ -410,7 +424,7 @@ class ProductControllerTest {
                 RETURNING id
                 """).query(Long.class).single();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": "", "price": -1}
@@ -433,7 +447,7 @@ class ProductControllerTest {
                 RETURNING id
                 """).query(Long.class).single();
 
-        mockMvc.perform(put("/products/{id}", id)
+        mockMvc.perform(putAsAdmin("/products/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name": " \u3000 ", "price": 100}

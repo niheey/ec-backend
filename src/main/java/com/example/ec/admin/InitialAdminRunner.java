@@ -34,6 +34,7 @@ public class InitialAdminRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         // 環境変数がなければ、何もしない
         if (email.isBlank() || password.isBlank()) {
+            logger.info("ADMIN_EMAIL, ADMIN_PASSWORD が .env にないため、最初の管理人が作られませんでした。README.md を見てください。"); // 原因をログに残す
             return;
         }
 

@@ -32,4 +32,11 @@ public class CustomerService {
             throw e; // それ以外の理由なら、そのまま投げ直す
         }
     }
+
+    public CustomerResponse findById(Long id) {
+        // 会員を消す機能はまだないので、本物の証明書があるのに会員がいないことは、普通は起きない。
+        // もし起きたらバグなので、500で気づければ十分。
+        Customer customer = customerRepository.findById(id).orElseThrow();
+        return CustomerResponse.from(customer);
+    }
 }

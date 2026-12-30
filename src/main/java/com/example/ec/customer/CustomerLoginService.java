@@ -1,0 +1,36 @@
+package com.example.ec.customer;
+
+import com.example.ec.common.AccessTokenIssuer;
+import com.example.ec.common.InvalidCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service // 処理係としてSpringに登録する
+public class CustomerLoginService {
+
+    private final CustomerRepository customerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AccessTokenIssuer accessTokenIssuer;
+
+    public CustomerLoginService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder,
+            AccessTokenIssuer accessTokenIssuer) {
+        this.customerRepository = customerRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.accessTokenIssuer = accessTokenIssuer;
+    }
+
+    public CustomerLoginResponse login(CustomerLoginRequest request) {
+        // 探す：いなければ断る
+        Customer customer = customerRepository.findByEmail(request.email())
+                .orElseThrow(() -> new InvalidCredentialsException());
+
+        // 確かめる：パスワードが合わなければ断る
+        if (!passwordEncoder.matches(request.password(), customer.getPasswordHash())) {
+            throw new InvalidCredentialsException();
+        }
+
+        // 渡す：証明書を作って返す
+        String accessToken = accessTokenIssuer.issue(customer.getId(), "CUSTOMER");
+        return new CustomerLoginResponse(accessToken, AccessTokenIssuer.EXPIRES_IN_SECONDS);
+    }
+}

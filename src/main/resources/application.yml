@@ -12,3 +12,8 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  config:
+    import: "optional:file:.env[.properties]"
+app:
+  jwt:
+    secret: ${JWT_SECRET}

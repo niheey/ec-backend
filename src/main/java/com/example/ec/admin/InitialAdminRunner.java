@@ -32,14 +32,15 @@ public class InitialAdminRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        // 環境変数がなければ、何もしない
-        if (email.isBlank() || password.isBlank()) {
-            logger.info("ADMIN_EMAIL, ADMIN_PASSWORD が .env にないため、最初の管理人が作られませんでした。README.md を見てください。"); // 原因をログに残す
-            return;
-        }
 
         // 管理者が1人でもいれば、何もしない
         if (adminRepository.count() > 0) {
+            return;
+        }
+
+        // 環境変数がなければ、何もしない
+        if (email.isBlank() || password.isBlank()) {
+            logger.warn("ADMIN_EMAIL, ADMIN_PASSWORD が .env にないため、最初の管理人が作られませんでした。README.md を見てください。"); // 原因をログに残す
             return;
         }
 

@@ -1,6 +1,28 @@
 # ec-backend
 
+[![CI](https://github.com/niheey/ec-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/niheey/ec-backend/actions/workflows/ci.yml)
+
 ダミーECサイトのAPI開発を通してspring bootを勉強するリポジトリ
+
+**API 8 / テーブル 3 / テスト 80**(2026-12-30時点)
+
+## 解決した問題
+
+- **商品一覧が遅い**: 10万件で約0.48秒 → 約0.01秒。ページングとインデックスで改善 ([#14](https://github.com/niheey/ec-backend/pull/14))
+- **同時に会員登録すると500エラーになる**: 再現してから、DBの制約を使って409を返すように修正 ([#18](https://github.com/niheey/ec-backend/pull/18))
+- **管理者の証明書で、同じ番号の会員の情報が見える**: 再現してから、権限のチェックを追加 ([#24](https://github.com/niheey/ec-backend/pull/24))
+
+## 技術構成
+
+Java 25 / Spring Boot 4.2 / PostgreSQL 18 / Flyway / Spring Data JPA / Spring Security(JWT) / Testcontainers / GitHub Actions
+
+## 進め方
+
+issue → 実装 → PR → レビューの順で進めています。issueの作成とレビューはAI(Claude)、実装とマイグレーション、設計の判断は自分で行っています。
+
+## この先
+
+リフレッシュトークン、在庫と注文、同時注文への対策
 
 ## 必要なもの
 

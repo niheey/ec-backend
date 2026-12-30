@@ -48,4 +48,6 @@ tasks.named('test') {
         exceptionFormat = 'full'
     }
     environment 'JWT_SECRET', 'test-only-secret-key-do-not-use-in-production'
+    environment 'ADMIN_EMAIL', ''
+    environment 'ADMIN_PASSWORD', ''
 }

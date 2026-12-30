@@ -11,7 +11,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            RestAuthenticationEntryPoint entryPoint) throws Exception {
         http
                 // ① どこを通してよいか
                 .authorizeHttpRequests(auth -> auth
@@ -24,7 +25,7 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // ④ 証明書（JWT）で本人確認をする
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(Customizer.withDefaults()));
+                        .jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint));
         return http.build();
     }
 }

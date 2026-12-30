@@ -41,4 +41,8 @@ public class Customer {
     public String getEmail() {
         return email;
     }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
 }

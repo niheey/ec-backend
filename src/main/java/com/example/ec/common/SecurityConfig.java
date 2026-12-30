@@ -13,7 +13,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-            RestAuthenticationEntryPoint entryPoint) throws Exception {
+            RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 // ① どこを通してよいか
                 // 上から順に見て、最初に当てはまった決まりを使う。
@@ -39,7 +39,8 @@ public class SecurityConfig {
                 // Authorization: Bearer 〜 で届いた証明書を、JwtConfig の JwtDecoder で確かめる。
                 // 本物で期限内なら通し、だめなら entryPoint（RestAuthenticationEntryPoint）が401を返す。
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint));
+                        .jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDeniedHandler));
         return http.build();
     }
 }

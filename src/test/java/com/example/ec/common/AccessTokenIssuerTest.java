@@ -2,8 +2,10 @@ package com.example.ec.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Map;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.Test;
 
@@ -23,5 +25,9 @@ class AccessTokenIssuerTest {
         String content = new String(Base64.getUrlDecoder().decode(middle), StandardCharsets.UTF_8);
 
         assertThat(content).contains("\"sub\":\"3\"", "\"role\":\"CUSTOMER\"");
+
+        Map<String, Object> claims = JsonPath.read(content, "$");
+        assertThat(claims).containsOnlyKeys("sub", "role", "iat", "exp");
+
     }
 }

@@ -17,13 +17,22 @@ public class SecurityConfig {
         http
                 // ① どこを通してよいか
                 // 上から順に見て、最初に当てはまった決まりを使う。
-                // authenticated = 本人確認が済んだ人だけ通す / permitAll = 誰でも通す
+                // hasRole = その権限がある人だけ通す / permitAll = 誰でも通す / denyAll = 誰も通さない
                 // anyRequest は「残り全部」なので、必ず最後に書く。
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/customers/me").hasRole("CUSTOMER") // ログインユーザーの確認（証明書も確認）
+                        // customers
+                        .requestMatchers(HttpMethod.GET, "/customers/me").hasRole("CUSTOMER") // ログインユーザーの確認（証明書も確認）
+                        .requestMatchers(HttpMethod.POST, "/customers/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/customers").permitAll()
+                        // admins
+                        .requestMatchers(HttpMethod.POST, "/admins/login").permitAll()
+                        // products
+                        .requestMatchers(HttpMethod.GET, "/products").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/{id}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN") // 商品の登録
                         .requestMatchers(HttpMethod.PUT, "/products/{id}").hasRole("ADMIN") // 商品の編集
-                        .anyRequest().permitAll())
+                        // それ以外は拒否（上記に追記し忘れ防止）
+                        .anyRequest().denyAll())
                 // ② Cookie用の守り（CSRF対策）を外す
                 // ブラウザはCookieを自動で送るので、別の悪いサイトから勝手に操作される危険がある。
                 // このアプリの証明書はCookieではなくヘッダーで送り、自動では付かないので、この守りは要らない。

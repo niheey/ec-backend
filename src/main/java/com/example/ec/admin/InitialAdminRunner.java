@@ -1,6 +1,6 @@
 package com.example.ec.admin;
 
-import java.util.Locale;
+import com.example.ec.common.EmailNormalizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +45,7 @@ public class InitialAdminRunner implements ApplicationRunner {
         }
 
         // 作る
-        String normalizedEmail = email.strip().toLowerCase(Locale.ROOT);
+        String normalizedEmail = EmailNormalizer.normalize(email);
         String passwordHash = passwordEncoder.encode(password);
         adminRepository.save(new Admin(normalizedEmail, passwordHash));
         logger.info("最初の管理者を作りました");

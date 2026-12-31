@@ -45,4 +45,8 @@ public class CustomerLoginService {
         String accessToken = accessTokenIssuer.issue(customerId, Role.CUSTOMER, ACCESS_TOKEN_SECONDS);
         return new CustomerRefreshResponse(accessToken, ACCESS_TOKEN_SECONDS);
     }
+
+    public void logout(CustomerLogoutRequest customerLogoutRequest) {
+        refreshTokenService.revoke(customerLogoutRequest.refreshToken());
+    }
 }

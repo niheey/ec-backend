@@ -40,6 +40,12 @@ public class CustomerController {
         return response;
     }
 
+    @PostMapping("/customers/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@Valid @RequestBody CustomerLogoutRequest request) {
+        customerLoginService.logout(request);
+    }
+
     @GetMapping("/customers/me")
     public CustomerResponse me(@AuthenticationPrincipal Jwt jwt) {
         Long id = Long.valueOf(jwt.getSubject());

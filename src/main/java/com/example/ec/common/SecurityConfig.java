@@ -21,7 +21,7 @@ public class SecurityConfig {
                 // anyRequest は「残り全部」なので、必ず最後に書く。
                 .authorizeHttpRequests(auth -> auth
                         // customers
-                        .requestMatchers(HttpMethod.GET, "/customers/me").hasRole("CUSTOMER") // ログインユーザーの確認（証明書も確認）
+                        .requestMatchers(HttpMethod.GET, "/customers/me").hasRole(Role.CUSTOMER.name()) // ログインユーザーの確認（証明書も確認）
                         .requestMatchers(HttpMethod.POST, "/customers/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/customers").permitAll()
                         // admins
@@ -29,8 +29,8 @@ public class SecurityConfig {
                         // products
                         .requestMatchers(HttpMethod.GET, "/products").permitAll()
                         .requestMatchers(HttpMethod.GET, "/products/{id}").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN") // 商品の登録
-                        .requestMatchers(HttpMethod.PUT, "/products/{id}").hasRole("ADMIN") // 商品の編集
+                        .requestMatchers(HttpMethod.POST, "/products").hasRole(Role.ADMIN.name()) // 商品の登録
+                        .requestMatchers(HttpMethod.PUT, "/products/{id}").hasRole(Role.ADMIN.name()) // 商品の編集
                         // それ以外は拒否（上記に追記し忘れ防止）
                         .anyRequest().denyAll())
                 // ② Cookie用の守り（CSRF対策）を外す

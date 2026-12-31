@@ -19,13 +19,13 @@ public class AccessTokenIssuer {
         this.jwtEncoder = jwtEncoder;
     }
 
-    public String issue(Long id, String role) {
+    public String issue(Long id, Role role) {
         Instant now = Instant.now();
 
         // 証明書に書く内容
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(id.toString())
-                .claim("role", role)
+                .claim("role", role.name())
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(EXPIRES_IN_SECONDS))
                 .build();

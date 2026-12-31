@@ -2,6 +2,7 @@ package com.example.ec.admin;
 
 import com.example.ec.common.AccessTokenIssuer;
 import com.example.ec.common.InvalidCredentialsException;
+import com.example.ec.common.Role;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,7 +31,7 @@ public class AdminLoginService {
         }
 
         // 渡す：証明書を作って返す
-        String accessToken = accessTokenIssuer.issue(admin.getId(), "ADMIN");
+        String accessToken = accessTokenIssuer.issue(admin.getId(), Role.ADMIN);
         return new AdminLoginResponse(accessToken, AccessTokenIssuer.EXPIRES_IN_SECONDS);
     }
 }

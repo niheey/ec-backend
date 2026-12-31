@@ -75,4 +75,30 @@ public class RefreshTokenServiceTest {
         assertThatThrownBy(() -> refreshTokenService.verify("expired-token"))
                 .isInstanceOf(InvalidRefreshTokenException.class);
     }
+
+    @Test
+    void 取り消したトークンは断る() {
+        String token = refreshTokenService.issue(customer.getId());
+
+        refreshTokenService.revoke(token);
+
+        assertThatThrownBy(() -> refreshTokenService.verify(token))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    void 片方を取り消してももう片方は使える() {
+        String pcToken = refreshTokenService.issue(customer.getId());
+        String mobileToken = refreshTokenService.issue(customer.getId());
+
+        refreshTokenService.revoke(mobileToken);
+
+        assertThat(refreshTokenService.verify(pcToken)).isEqualTo(customer.getId());
+    }
+
+    @Test
+    void でたらめなトークンを取り消してもエラーにならない() {
+        // エラーにならないことの確認なのでこれだけでOK
+        refreshTokenService.revoke("dummy-token");
+    }
 }

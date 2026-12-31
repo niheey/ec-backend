@@ -4,7 +4,9 @@ import com.example.ec.common.InvalidRefreshTokenException;
 import com.example.ec.common.RandomToken;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service // 処理係としてSpringに登録する
 public class RefreshTokenService {
@@ -28,7 +30,7 @@ public class RefreshTokenService {
     // 使えるトークンなら、会員の番号を返す
     public Long verify(String token) {
         // 探す：届いたのはそのままの形。DBにあるのはハッシュ
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(RandomToken.hash(token))
+        RefreshToken refreshToken = find(token)
                 .orElseThrow(() -> new InvalidRefreshTokenException());
 
         // 確かめる：使えなければ断る
@@ -37,5 +39,15 @@ public class RefreshTokenService {
         }
 
         return refreshToken.getCustomerId();
+    }
+
+    @Transactional
+    public void revoke(String token) {
+        find(token)
+                .ifPresent(refreshToken -> refreshToken.revoke(Instant.now()));
+    }
+
+    private Optional<RefreshToken> find(String token) {
+        return refreshTokenRepository.findByTokenHash(RandomToken.hash(token));
     }
 }

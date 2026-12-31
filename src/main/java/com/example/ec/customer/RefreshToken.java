@@ -43,4 +43,9 @@ public class RefreshToken {
         return revokedAt == null && now.isBefore(expiresAt);
     }
 
+    public void revoke(Instant now) {
+        if (revokedAt == null) {
+            revokedAt = now;
+        }
+    }
 }

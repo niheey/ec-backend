@@ -65,7 +65,7 @@ public class CustomerLoginTest {
                         """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").exists())
-                .andExpect(jsonPath("$.expiresIn").value(3600));
+                .andExpect(jsonPath("$.expiresIn").value(15 * 60));
     }
 
     @ParameterizedTest

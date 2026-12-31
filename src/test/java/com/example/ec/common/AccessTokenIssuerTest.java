@@ -18,7 +18,7 @@ class AccessTokenIssuerTest {
 
     @Test
     void 証明書には番号と種類が入っている() {
-        String token = issuer.issue(3L, Role.CUSTOMER);
+        String token = issuer.issue(3L, Role.CUSTOMER, 15 * 60);
 
         // 証明書の真ん中の部分を、読める文字に戻す（鍵は使っていない）
         String middle = token.split("\\.")[1];

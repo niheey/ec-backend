@@ -11,15 +11,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class AccessTokenIssuer {
 
-    public static final long EXPIRES_IN_SECONDS = 60 * 60; // 1時間
-
     private final JwtEncoder jwtEncoder;
 
     public AccessTokenIssuer(JwtEncoder jwtEncoder) {
         this.jwtEncoder = jwtEncoder;
     }
 
-    public String issue(Long id, Role role) {
+    public String issue(Long id, Role role, long expiresInSeconds) {
         Instant now = Instant.now();
 
         // 証明書に書く内容
@@ -27,7 +25,7 @@ public class AccessTokenIssuer {
                 .subject(id.toString())
                 .claim("role", role.name())
                 .issuedAt(now)
-                .expiresAt(now.plusSeconds(EXPIRES_IN_SECONDS))
+                .expiresAt(now.plusSeconds(expiresInSeconds))
                 .build();
 
         // はんこを押して、文字列にする（定型文）

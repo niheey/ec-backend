@@ -13,6 +13,8 @@ public class CustomerLoginService {
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
 
+    private static final long ACCESS_TOKEN_SECONDS = 15 * 60; // customer は refresh token があるので短くする
+
     public CustomerLoginService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokenIssuer) {
         this.customerRepository = customerRepository;
@@ -31,7 +33,7 @@ public class CustomerLoginService {
         }
 
         // 渡す：証明書を作って返す
-        String accessToken = accessTokenIssuer.issue(customer.getId(), Role.CUSTOMER);
-        return new CustomerLoginResponse(accessToken, AccessTokenIssuer.EXPIRES_IN_SECONDS);
+        String accessToken = accessTokenIssuer.issue(customer.getId(), Role.CUSTOMER, ACCESS_TOKEN_SECONDS);
+        return new CustomerLoginResponse(accessToken, ACCESS_TOKEN_SECONDS);
     }
 }

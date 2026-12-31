@@ -42,7 +42,7 @@ public class AuthorizationTest {
         if (role.isEmpty()) {
             return request; // 証明書なし
         }
-        return request.header("Authorization", "Bearer " + accessTokenIssuer.issue(1L, Role.valueOf(role)));
+        return request.header("Authorization", "Bearer " + accessTokenIssuer.issue(1L, Role.valueOf(role), 15 * 60));
     }
 
     @ParameterizedTest

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 @Service // 処理係としてSpringに登録する
 public class RefreshTokenService {
 
-    private static final Duration EXPIRES_IN = Duration.ofDays(14);
+    private static final Duration REFRESH_TOKEN_EXPIRES_IN = Duration.ofDays(14);
     private final RefreshTokenRepository refreshTokenRepository;
 
     public RefreshTokenService(RefreshTokenRepository refreshTokenRepository) {
@@ -19,7 +19,7 @@ public class RefreshTokenService {
     // トークンを作って保存し、利用者に渡す文字列を返す
     public String issue(Long customerId) {
         String token = RandomToken.generate();
-        Instant expiresAt = Instant.now().plus(EXPIRES_IN);
+        Instant expiresAt = Instant.now().plus(REFRESH_TOKEN_EXPIRES_IN);
 
         refreshTokenRepository.save(new RefreshToken(customerId, RandomToken.hash(token), expiresAt));
         return token;

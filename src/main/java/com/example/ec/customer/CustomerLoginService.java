@@ -39,4 +39,10 @@ public class CustomerLoginService {
         String refreshToken = refreshTokenService.issue(customer.getId());
         return new CustomerLoginResponse(accessToken, ACCESS_TOKEN_SECONDS, refreshToken);
     }
+
+    public CustomerRefreshResponse refresh(CustomerRefreshRequest customerRefreshRequest) {
+        Long customerId = refreshTokenService.verify(customerRefreshRequest.refreshToken());
+        String accessToken = accessTokenIssuer.issue(customerId, Role.CUSTOMER, ACCESS_TOKEN_SECONDS);
+        return new CustomerRefreshResponse(accessToken, ACCESS_TOKEN_SECONDS);
+    }
 }

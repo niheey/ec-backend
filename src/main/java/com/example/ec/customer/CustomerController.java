@@ -34,6 +34,12 @@ public class CustomerController {
         return response;
     }
 
+    @PostMapping("/customers/refresh") // POSTでこのURLに来たら、下のメソッドを呼ぶ
+    public CustomerRefreshResponse refresh(@Valid @RequestBody CustomerRefreshRequest request) {
+        CustomerRefreshResponse response = customerLoginService.refresh(request);
+        return response;
+    }
+
     @GetMapping("/customers/me")
     public CustomerResponse me(@AuthenticationPrincipal Jwt jwt) {
         Long id = Long.valueOf(jwt.getSubject());

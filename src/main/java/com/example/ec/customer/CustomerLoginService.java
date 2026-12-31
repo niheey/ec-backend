@@ -2,6 +2,7 @@ package com.example.ec.customer;
 
 import com.example.ec.common.AccessTokenIssuer;
 import com.example.ec.common.InvalidCredentialsException;
+import com.example.ec.common.Role;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,7 +31,7 @@ public class CustomerLoginService {
         }
 
         // 渡す：証明書を作って返す
-        String accessToken = accessTokenIssuer.issue(customer.getId(), "CUSTOMER");
+        String accessToken = accessTokenIssuer.issue(customer.getId(), Role.CUSTOMER);
         return new CustomerLoginResponse(accessToken, AccessTokenIssuer.EXPIRES_IN_SECONDS);
     }
 }

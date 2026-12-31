@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.ec.TestcontainersConfiguration;
 import com.example.ec.common.AccessTokenIssuer;
+import com.example.ec.common.Role;
 import jakarta.persistence.EntityManager;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
@@ -41,12 +42,12 @@ class ProductControllerTest {
     AccessTokenIssuer accessTokenIssuer;
 
     private MockHttpServletRequestBuilder postAsAdmin(String url, Object... values) {
-        String token = accessTokenIssuer.issue(1L, "ADMIN");
+        String token = accessTokenIssuer.issue(1L, Role.ADMIN);
         return post(url, values).header("Authorization", "Bearer " + token);
     }
 
     private MockHttpServletRequestBuilder putAsAdmin(String url, Object... values) {
-        String token = accessTokenIssuer.issue(1L, "ADMIN");
+        String token = accessTokenIssuer.issue(1L, Role.ADMIN);
         return put(url, values).header("Authorization", "Bearer " + token);
     }
 

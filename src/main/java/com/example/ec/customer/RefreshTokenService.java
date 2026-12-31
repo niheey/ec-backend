@@ -1,5 +1,6 @@
 package com.example.ec.customer;
 
+import com.example.ec.common.InvalidRefreshTokenException;
 import com.example.ec.common.RandomToken;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,5 +23,19 @@ public class RefreshTokenService {
 
         refreshTokenRepository.save(new RefreshToken(customerId, RandomToken.hash(token), expiresAt));
         return token;
+    }
+
+    // 使えるトークンなら、会員の番号を返す
+    public Long verify(String token) {
+        // 探す：届いたのはそのままの形。DBにあるのはハッシュ
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(RandomToken.hash(token))
+                .orElseThrow(() -> new InvalidRefreshTokenException());
+
+        // 確かめる：使えなければ断る
+        if (!refreshToken.isUsable(Instant.now())) {
+            throw new InvalidRefreshTokenException();
+        }
+
+        return refreshToken.getCustomerId();
     }
 }

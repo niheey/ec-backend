@@ -23,8 +23,8 @@ import tools.jackson.databind.DatabindException;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     // 400 JSONを、Javaの型に変換できなかったとき（@Valid のチェックより前）
-    // 例1：{"price": "abc"}     型が合わない → どの項目か分かるので、errors を付ける
-    // 例2：{"name": "みかん",   JSONが壊れている → どの項目か分からないので、errors は付けない
+    // 例1：{"price": "abc"} 型が合わない → どの項目か分かるので、errors を付ける
+    // 例2：{"name": "みかん", JSONが壊れている → どの項目か分からないので、errors は付けない
     // 最初の1つで変換が止まるので、間違いがいくつあっても、返すのは1つだけ。
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
@@ -42,8 +42,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     // 400 Javaの型に入れたあと、@Valid のチェックで決まりに合わなかったとき
-    // 例1：{"name": "", "price": -1}   型は合っているが、値がだめ → 間違いをまとめて errors に入れる
-    // 例2：GET /products?page=abc      URLの値は、型が合わないときもここに来る（文章は toMessage で決める）
+    // 例1：{"name": "", "price": -1} 型は合っているが、値がだめ → 間違いをまとめて errors に入れる
+    // 例2：GET /products?page=abc URLの値は、型が合わないときもここに来る（文章は toMessage で決める）
     @Override // 親のメソッドを差し替える、という印
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException e, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -69,6 +69,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // 401
     @ExceptionHandler(InvalidCredentialsException.class) // この例外が来たら、下のメソッドを呼ぶ
     public ProblemDetail handleInvalidCredentials(InvalidCredentialsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    // 401
+    @ExceptionHandler(InvalidRefreshTokenException.class) // この例外が来たら、下のメソッドを呼ぶ
+    public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 

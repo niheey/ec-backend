@@ -1,9 +1,13 @@
 package com.example.ec.customer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.ec.TestcontainersConfiguration;
+import com.example.ec.common.InvalidRefreshTokenException;
 import com.example.ec.common.RandomToken;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,16 +26,23 @@ public class RefreshTokenServiceTest {
     CustomerRepository customerRepository;
 
     @Autowired
+    RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
     RefreshTokenService refreshTokenService;
 
     @Autowired
     JdbcClient jdbcClient;
 
+    Customer customer;
+
+    @BeforeEach
+    void 会員を登録しておく() {
+        customer = customerRepository.save(new Customer("taro@example.com", "dummy"));
+    }
+
     @Test
     void トークンはハッシュにして保存する() {
-        // 会員がいないと、外部キーで断られる
-        Customer customer = customerRepository.save(new Customer("taro@example.com", "dummy"));
-
         String token = refreshTokenService.issue(customer.getId());
 
         String savedHash = jdbcClient.sql("SELECT token_hash FROM refresh_tokens WHERE customer_id = :id")
@@ -40,5 +51,28 @@ public class RefreshTokenServiceTest {
 
         assertThat(savedHash).isNotEqualTo(token); // そのままの形ではない
         assertThat(savedHash).isEqualTo(RandomToken.hash(token)); // ハッシュになっている
+    }
+
+    @Test
+    void 使えるトークンなら会員の番号を返す() {
+        String token = refreshTokenService.issue(customer.getId());
+        Long id = refreshTokenService.verify(token);
+
+        assertThat(id).isEqualTo(customer.getId());
+    }
+
+    @Test
+    void でたらめなトークンは断る() {
+        assertThatThrownBy(() -> refreshTokenService.verify("dummy-token"))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+    }
+
+    @Test
+    void 期限切れのトークンは断る() {
+        refreshTokenRepository.save(
+                new RefreshToken(customer.getId(), RandomToken.hash("expired-token"), Instant.now().minusSeconds(1)));
+
+        assertThatThrownBy(() -> refreshTokenService.verify("expired-token"))
+                .isInstanceOf(InvalidRefreshTokenException.class);
     }
 }

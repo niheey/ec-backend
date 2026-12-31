@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 @Service // 処理係としてSpringに登録する
 public class CustomerLoginService {
 
+    private final RefreshTokenService refreshTokenService;
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
@@ -16,10 +17,11 @@ public class CustomerLoginService {
     private static final long ACCESS_TOKEN_SECONDS = 15 * 60; // customer は refresh token があるので短くする
 
     public CustomerLoginService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder,
-            AccessTokenIssuer accessTokenIssuer) {
+            AccessTokenIssuer accessTokenIssuer, RefreshTokenService refreshTokenService) {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
         this.accessTokenIssuer = accessTokenIssuer;
+        this.refreshTokenService = refreshTokenService;
     }
 
     public CustomerLoginResponse login(CustomerLoginRequest request) {
@@ -34,6 +36,7 @@ public class CustomerLoginService {
 
         // 渡す：証明書を作って返す
         String accessToken = accessTokenIssuer.issue(customer.getId(), Role.CUSTOMER, ACCESS_TOKEN_SECONDS);
-        return new CustomerLoginResponse(accessToken, ACCESS_TOKEN_SECONDS);
+        String refreshToken = refreshTokenService.issue(customer.getId());
+        return new CustomerLoginResponse(accessToken, ACCESS_TOKEN_SECONDS, refreshToken);
     }
 }

@@ -34,4 +34,13 @@ public class RefreshToken {
 
     protected RefreshToken() { // JPAがオブジェクトを作るときに使う。消さない
     }
+
+    public Long getCustomerId() {
+        return customerId;
+    }
+
+    public boolean isUsable(Instant now) {
+        return revokedAt == null && now.isBefore(expiresAt);
+    }
+
 }

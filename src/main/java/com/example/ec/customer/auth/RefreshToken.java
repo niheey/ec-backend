@@ -1,4 +1,4 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

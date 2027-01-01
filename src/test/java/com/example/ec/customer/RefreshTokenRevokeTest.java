@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.ec.TestcontainersConfiguration;
 import com.example.ec.common.InvalidRefreshTokenException;
+import com.example.ec.customer.auth.RefreshTokenRepository;
+import com.example.ec.customer.auth.RefreshTokenService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

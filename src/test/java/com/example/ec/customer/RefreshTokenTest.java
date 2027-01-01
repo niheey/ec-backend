@@ -2,6 +2,7 @@ package com.example.ec.customer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.ec.customer.auth.RefreshToken;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

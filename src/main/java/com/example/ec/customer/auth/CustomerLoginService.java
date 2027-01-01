@@ -1,8 +1,10 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import com.example.ec.common.AccessTokenIssuer;
 import com.example.ec.common.InvalidCredentialsException;
 import com.example.ec.common.Role;
+import com.example.ec.customer.Customer;
+import com.example.ec.customer.CustomerRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 

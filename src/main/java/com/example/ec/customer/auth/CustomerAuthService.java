@@ -9,7 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service // 処理係としてSpringに登録する
-public class CustomerLoginService {
+public class CustomerAuthService {
 
     private final RefreshTokenService refreshTokenService;
     private final CustomerRepository customerRepository;
@@ -18,7 +18,7 @@ public class CustomerLoginService {
 
     private static final long ACCESS_TOKEN_SECONDS = 15 * 60; // customer は refresh token があるので短くする
 
-    public CustomerLoginService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder,
+    public CustomerAuthService(CustomerRepository customerRepository, PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokenIssuer, RefreshTokenService refreshTokenService) {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;

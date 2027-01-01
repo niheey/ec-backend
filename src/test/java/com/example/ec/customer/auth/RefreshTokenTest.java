@@ -1,4 +1,4 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

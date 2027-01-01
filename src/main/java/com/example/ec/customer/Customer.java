@@ -20,18 +20,25 @@ public class Customer {
     private String email;
     private String passwordHash;
 
+    private String name;
+
     @CreationTimestamp
     private Instant createdAt;
 
     @UpdateTimestamp
     private Instant updatedAt;
 
-    public Customer(String email, String passwordHash) {
+    public Customer(String email, String passwordHash, String name) {
         this.email = email;
         this.passwordHash = passwordHash;
+        this.name = name;
     }
 
     protected Customer() { // JPAがオブジェクトを作るときに使う。消さない
+    }
+
+    public void rename(String name) {
+        this.name = name;
     }
 
     public Long getId() {
@@ -40,6 +47,10 @@ public class Customer {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public String getPasswordHash() {

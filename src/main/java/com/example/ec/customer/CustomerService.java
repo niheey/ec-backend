@@ -23,7 +23,7 @@ public class CustomerService {
         }
         String passwordHash = passwordEncoder.encode(request.password());
         try {
-            Customer saved = customerRepository.save(new Customer(request.email(), passwordHash));
+            Customer saved = customerRepository.save(new Customer(request.email(), passwordHash, request.name()));
             return CustomerResponse.from(saved);
         } catch (DataIntegrityViolationException e) {
             if (e.getMessage().contains("customers_email_key")) {
@@ -37,6 +37,13 @@ public class CustomerService {
         // 会員を消す機能はまだないので、本物の証明書があるのに会員がいないことは、普通は起きない。
         // もし起きたらバグなので、500で気づければ十分。
         Customer customer = customerRepository.findById(id).orElseThrow();
+        return CustomerResponse.from(customer);
+    }
+
+    @Transactional
+    public CustomerResponse rename(Long id, CustomerUpdateRequest request) {
+        Customer customer = customerRepository.findById(id).orElseThrow();
+        customer.rename(request.name());
         return CustomerResponse.from(customer);
     }
 }

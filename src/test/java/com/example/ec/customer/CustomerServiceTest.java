@@ -24,7 +24,7 @@ class CustomerServiceTest {
         when(customerRepository.save(any()))
                 .thenThrow(new DataIntegrityViolationException("customers_email_key"));
 
-        CustomerCreateRequest request = new CustomerCreateRequest("taro@example.com", "password123");
+        CustomerCreateRequest request = new CustomerCreateRequest("taro@example.com", "password123", "山田太郎");
 
         assertThatThrownBy(() -> customerService.create(request))
                 .isInstanceOf(EmailAlreadyExistsException.class);
@@ -39,7 +39,7 @@ class CustomerServiceTest {
         when(customerRepository.save(any()))
                 .thenThrow(new DataIntegrityViolationException("another_reason"));
 
-        CustomerCreateRequest request = new CustomerCreateRequest("taro@example.com", "password123");
+        CustomerCreateRequest request = new CustomerCreateRequest("taro@example.com", "password123", "山田太郎");
 
         assertThatThrownBy(() -> customerService.create(request))
                 .isInstanceOf(DataIntegrityViolationException.class);

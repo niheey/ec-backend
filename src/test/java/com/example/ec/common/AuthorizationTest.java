@@ -95,6 +95,22 @@ public class AuthorizationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value("この操作をする権限がありません"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'', 401", // 証明書なし
+            "ADMIN, 403", // 管理者
+    })
+    void 会員でなければ名前を変更できない(String role, int expectedStatus) throws Exception {
+        mockMvc.perform(withRole(put("/customers/me"), role)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "山田太郎"}
+                        """))
+                .andExpect(status().is(expectedStatus))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
 
     }
+
 }

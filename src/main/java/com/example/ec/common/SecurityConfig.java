@@ -22,6 +22,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // customers
                         .requestMatchers(HttpMethod.GET, "/customers/me").hasRole(Role.CUSTOMER.name()) // ログインユーザーの確認（証明書も確認）
+                        .requestMatchers(HttpMethod.PUT, "/customers/me").hasRole(Role.CUSTOMER.name()) // ログインユーザーの確認（証明書も確認）
                         .requestMatchers(HttpMethod.POST, "/customers/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/customers/refresh").permitAll() // 有効なaccesstokenを持っていない人が使う
                         .requestMatchers(HttpMethod.POST, "/customers/logout").permitAll() // 有効なaccesstokenを持っていない人が使う場合がある

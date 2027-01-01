@@ -35,7 +35,7 @@ class RefreshTokenRevokeTest {
     @Test
     void 取り消しがDBに書き込まれる() {
         // 会員を登録 → issue → revoke → verify が例外になる
-        Customer customer = customerRepository.save(new Customer("taro@example.com", "dummy"));
+        Customer customer = customerRepository.save(new Customer("taro@example.com", "dummy","山田太郎"));
         String token = refreshTokenService.issue(customer.getId());
 
         refreshTokenService.revoke(token);

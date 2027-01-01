@@ -44,7 +44,7 @@ public class CustomerLoginTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "taro@example.com", "password": "password123"}
+                        {"email": "taro@example.com", "password": "password123", "name": "山田太郎"}
                         """))
                 .andExpect(status().isCreated());
     }

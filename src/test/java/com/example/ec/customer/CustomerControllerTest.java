@@ -39,13 +39,14 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "taro@example.com", "password": "password123"}
+                        {"email": "taro@example.com", "password": "password123", "name": "山田太郎"}
                         """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.email").value("taro@example.com"))
                 .andExpect(content().string(not(containsString("password123"))))
-                .andExpect(content().string(not(containsString("bcrypt"))));
+                .andExpect(content().string(not(containsString("bcrypt"))))
+                .andExpect(jsonPath("$.name").value("山田太郎"));
 
         // DBには、ハッシュになって入っている
         String savedHash = jdbcClient
@@ -60,7 +61,7 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": " Taro@Example.com ", "password": "password123"}
+                        {"email": " Taro@Example.com ", "password": "password123", "name": "山田太郎"}
                         """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value("taro@example.com"));
@@ -71,14 +72,14 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "taro@example.com", "password": "password123"}
+                        {"email": "taro@example.com", "password": "password123", "name": "山田太郎"}
                         """))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": " Taro@Example.com ", "password": "password123"}
+                        {"email": " Taro@Example.com ", "password": "password123", "name": "山田太郎"}
                         """))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -99,7 +100,7 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "%s", "password": "password123"}
+                        {"email": "%s", "password": "password123", "name": "山田太郎"}
                         """.formatted(email)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.length()").value(1))
@@ -116,7 +117,7 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "taro@example.com", "password": "%s"}
+                        {"email": "taro@example.com", "password": "%s", "name": "山田太郎"}
                         """.formatted(password)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.length()").value(1))
@@ -128,23 +129,65 @@ public class CustomerControllerTest {
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "a@example.com", "password": "%s"}
+                        {"email": "a@example.com", "password": "%s", "name": "山田太郎"}
                         """.formatted("z".repeat(8))))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "b@example.com", "password": "%s"}
+                        {"email": "b@example.com", "password": "%s", "name": "山田太郎"}
                         """.formatted("z".repeat(64))))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/customers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"email": "c@example.com", "password": "%s"}
+                        {"email": "c@example.com", "password": "%s", "name": "山田太郎"}
                         """.formatted("z".repeat(65))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 名前の前後の空白を取り除いて登録する() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": " Taro@Example.com ", "password": "password123", "name": "　山田 太郎 "}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("山田 太郎"));
+    }
+
+    @Test
+    void 空白だけの名前は断る() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "taro@example.com", "password": "password123", "name": " \u3000"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("名前は必須です"));
+    }
+
+    @Test
+    void 名前は100文字まで使える() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "a@example.com", "password": "password123", "name": "%s"}
+                        """.formatted("a".repeat(100))))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "b@example.com", "password": "password123", "name": "%s"}
+                        """.formatted("a".repeat(101))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("名前は100文字以内で入力してください"));
     }
 
     @Test
@@ -156,8 +199,9 @@ public class CustomerControllerTest {
                         """))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors.length()").value(3))
                 .andExpect(jsonPath("$.errors[?(@.field == 'email')].message").value("メールアドレスは必須です"))
-                .andExpect(jsonPath("$.errors[?(@.field == 'password')].message").value("パスワードは必須です"));
+                .andExpect(jsonPath("$.errors[?(@.field == 'password')].message").value("パスワードは必須です"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("名前は必須です"));
     }
 }

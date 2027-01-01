@@ -1,4 +1,4 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,8 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.ec.TestcontainersConfiguration;
 import com.example.ec.common.RandomToken;
-import com.example.ec.customer.auth.RefreshToken;
-import com.example.ec.customer.auth.RefreshTokenRepository;
+import com.example.ec.customer.CustomerRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;

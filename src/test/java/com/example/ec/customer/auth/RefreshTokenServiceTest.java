@@ -1,4 +1,4 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,9 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.ec.TestcontainersConfiguration;
 import com.example.ec.common.InvalidRefreshTokenException;
 import com.example.ec.common.RandomToken;
-import com.example.ec.customer.auth.RefreshToken;
-import com.example.ec.customer.auth.RefreshTokenRepository;
-import com.example.ec.customer.auth.RefreshTokenService;
+import com.example.ec.customer.Customer;
+import com.example.ec.customer.CustomerRepository;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

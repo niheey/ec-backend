@@ -1,4 +1,4 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasLength;

@@ -1,8 +1,7 @@
-package com.example.ec.customer;
+package com.example.ec.customer.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.ec.customer.auth.RefreshToken;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

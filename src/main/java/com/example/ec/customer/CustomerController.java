@@ -6,6 +6,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,5 +31,12 @@ public class CustomerController {
     public CustomerResponse me(@AuthenticationPrincipal Jwt jwt) {
         Long id = Long.valueOf(jwt.getSubject());
         return customerService.findById(id);
+    }
+
+    @PutMapping("/customers/me")
+    public CustomerResponse update(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CustomerUpdateRequest request) {
+        Long id = Long.valueOf(jwt.getSubject());
+        return customerService.rename(id, request);
     }
 }

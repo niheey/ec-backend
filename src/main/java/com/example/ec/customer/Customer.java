@@ -37,6 +37,10 @@ public class Customer {
     protected Customer() { // JPAがオブジェクトを作るときに使う。消さない
     }
 
+    public void rename(String name) {
+        this.name = name;
+    }
+
     public Long getId() {
         return id;
     }

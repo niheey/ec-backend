@@ -39,4 +39,11 @@ public class CustomerService {
         Customer customer = customerRepository.findById(id).orElseThrow();
         return CustomerResponse.from(customer);
     }
+
+    @Transactional
+    public CustomerResponse rename(Long id, CustomerUpdateRequest request) {
+        Customer customer = customerRepository.findById(id).orElseThrow();
+        customer.rename(request.name());
+        return CustomerResponse.from(customer);
+    }
 }

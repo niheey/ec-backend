@@ -23,7 +23,7 @@ public class CustomerService {
         }
         String passwordHash = passwordEncoder.encode(request.password());
         try {
-            Customer saved = customerRepository.save(new Customer(request.email(), passwordHash));
+            Customer saved = customerRepository.save(new Customer(request.email(), passwordHash, request.name()));
             return CustomerResponse.from(saved);
         } catch (DataIntegrityViolationException e) {
             if (e.getMessage().contains("customers_email_key")) {

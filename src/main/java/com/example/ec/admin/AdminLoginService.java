@@ -13,6 +13,8 @@ public class AdminLoginService {
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
 
+    private static final long ACCESS_TOKEN_SECONDS = 60 * 60; // admin は refresh token がない 且つ 作業に時間がかかるので長くする
+
     public AdminLoginService(AdminRepository adminRepository, PasswordEncoder passwordEncoder,
             AccessTokenIssuer accessTokenIssuer) {
         this.adminRepository = adminRepository;
@@ -31,7 +33,7 @@ public class AdminLoginService {
         }
 
         // 渡す：証明書を作って返す
-        String accessToken = accessTokenIssuer.issue(admin.getId(), Role.ADMIN);
-        return new AdminLoginResponse(accessToken, AccessTokenIssuer.EXPIRES_IN_SECONDS);
+        String accessToken = accessTokenIssuer.issue(admin.getId(), Role.ADMIN, ACCESS_TOKEN_SECONDS);
+        return new AdminLoginResponse(accessToken, ACCESS_TOKEN_SECONDS);
     }
 }

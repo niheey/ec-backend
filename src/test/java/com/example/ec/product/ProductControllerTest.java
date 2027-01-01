@@ -42,12 +42,12 @@ class ProductControllerTest {
     AccessTokenIssuer accessTokenIssuer;
 
     private MockHttpServletRequestBuilder postAsAdmin(String url, Object... values) {
-        String token = accessTokenIssuer.issue(1L, Role.ADMIN);
+        String token = accessTokenIssuer.issue(1L, Role.ADMIN, 60 * 60);
         return post(url, values).header("Authorization", "Bearer " + token);
     }
 
     private MockHttpServletRequestBuilder putAsAdmin(String url, Object... values) {
-        String token = accessTokenIssuer.issue(1L, Role.ADMIN);
+        String token = accessTokenIssuer.issue(1L, Role.ADMIN, 60 * 60);
         return put(url, values).header("Authorization", "Bearer " + token);
     }
 

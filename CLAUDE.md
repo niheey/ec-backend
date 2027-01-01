@@ -122,8 +122,8 @@ issueの範囲外の問題は、PRを広げずに別issueにする。
 - [x] #19 会員ログイン(`POST /customers/login`、`GET /customers/me`)。JWT(HS256、1時間)。401は `RestAuthenticationEntryPoint` から `GlobalExceptionHandler` に渡す
 - [x] #21 管理者とそのログイン(`POST /admins/login`)。最初の管理者は、起動時に `InitialAdminRunner` が環境変数から作る。テストでは `build.gradle` で環境変数を空にしている
 - [x] #23 商品の登録と編集を管理者だけにする。`SecurityConfig` は `anyRequest().denyAll()` なので、新しいURLは必ず書き足す。403は `RestAccessDeniedHandler` から渡す
-- [ ] #28 権限の名前とメールアドレスの整え方を1か所にまとめる(動きは変えない)
-- [ ] #25 会員のログインを取り消せるようにする(リフレッシュトークン、ログアウト)。#28のあとに始める
+- [x] #28 権限の名前(`Role`)とメールアドレスの整え方(`EmailNormalizer`)を1か所にまとめる
+- [ ] #25 会員のログインを取り消せるようにする(リフレッシュトークン、ログアウト)
 
 ### この後の予定(進み具合を見て変えてよい)
 

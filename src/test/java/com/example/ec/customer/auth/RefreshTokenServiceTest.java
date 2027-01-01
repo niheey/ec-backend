@@ -40,7 +40,7 @@ public class RefreshTokenServiceTest {
 
     @BeforeEach
     void 会員を登録しておく() {
-        customer = customerRepository.save(new Customer("taro@example.com", "dummy"));
+        customer = customerRepository.save(new Customer("taro@example.com", "dummy", "山田太郎"));
     }
 
     @Test

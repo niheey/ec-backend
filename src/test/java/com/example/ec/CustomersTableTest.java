@@ -22,7 +22,7 @@ class CustomersTableTest {
     @Test
     void 正しい会員は登録できる() {
         int count = jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES ('a@example.com', 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES ('a@example.com', 'dummy', '山田太郎')")
                 .update(); // 登録できた行数が返る
 
         assertThat(count).isEqualTo(1);
@@ -32,12 +32,12 @@ class CustomersTableTest {
     void 同じメールアドレスの会員は登録できない() {
         // 1回目：成功する
         jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES ('a@example.com', 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES ('a@example.com', 'dummy', '山田太郎')")
                 .update();
 
         // 2回目：失敗する
         assertThatThrownBy(() -> jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES ('a@example.com', 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES ('a@example.com', 'dummy', '山田太郎')")
                 .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("duplicate")
@@ -47,7 +47,7 @@ class CustomersTableTest {
     @Test
     void 大文字を含むメールアドレスは登録できない() {
         assertThatThrownBy(() -> jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES ('A@example.com', 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES ('A@example.com', 'dummy', '山田太郎')")
                 .update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("customers_email_lowercase_check");
@@ -56,13 +56,13 @@ class CustomersTableTest {
     @Test
     void メールアドレスは254文字まで登録できる() {
         int count = jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES (:email, 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES (:email, 'dummy', '山田太郎')")
                 .param("email", "a".repeat(254)).update();
 
         assertThat(count).isEqualTo(1);
 
         assertThatThrownBy(() -> jdbcClient
-                .sql("INSERT INTO customers (email, password_hash) VALUES (:email, 'dummy')")
+                .sql("INSERT INTO customers (email, password_hash, name) VALUES (:email, 'dummy', '山田太郎')")
                 .param("email", "a".repeat(255))
                 .update())
                 .isInstanceOf(DataIntegrityViolationException.class)

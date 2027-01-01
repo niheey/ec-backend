@@ -45,7 +45,8 @@ public class CustomerControllerTest {
                 .andExpect(jsonPath("$.id").exists())
                 .andExpect(jsonPath("$.email").value("taro@example.com"))
                 .andExpect(content().string(not(containsString("password123"))))
-                .andExpect(content().string(not(containsString("bcrypt"))));
+                .andExpect(content().string(not(containsString("bcrypt"))))
+                .andExpect(jsonPath("$.name").value("山田太郎"));
 
         // DBには、ハッシュになって入っている
         String savedHash = jdbcClient
@@ -145,6 +146,48 @@ public class CustomerControllerTest {
                         {"email": "c@example.com", "password": "%s", "name": "山田太郎"}
                         """.formatted("z".repeat(65))))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 名前の前後の空白を取り除いて登録する() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": " Taro@Example.com ", "password": "password123", "name": "　山田 太郎 "}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("山田 太郎"));
+    }
+
+    @Test
+    void 空白だけの名前は断る() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "taro@example.com", "password": "password123", "name": " \u3000"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("名前は必須です"));
+    }
+
+    @Test
+    void 名前は100文字まで使える() throws Exception {
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "a@example.com", "password": "password123", "name": "%s"}
+                        """.formatted("a".repeat(100))))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "b@example.com", "password": "password123", "name": "%s"}
+                        """.formatted("a".repeat(101))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].message").value("名前は100文字以内で入力してください"));
     }
 
     @Test
